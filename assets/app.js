@@ -67,7 +67,7 @@ const T = {
     reg_head: 'Първоначални регистрации по възраст на превозното средство,', reg_ev: 'Дял на електрическите сред новите регистрации',
     reg_ages: ['до 6 месеца', '6 мес. – 5 г.', '5–10 г.', 'над 10 г.'],
     reg_note: 'Всички превозни средства, регистрирани за първи път в България от началото на годината.',
-    since_prev: 'от март', r_growth: 'Промяна на колите от март', m_growth: 'Ръст на колите',
+    since_prev: 'от {m}', r_growth: 'Промяна на колите от {m}', m_growth: 'Ръст на колите',
     b_growth: 'Ръст', delta_note: 'Вдясно — промяна спрямо',
   },
   en: {
@@ -117,11 +117,12 @@ const T = {
     reg_head: 'First registrations by vehicle age,', reg_ev: 'Electric share of first registrations',
     reg_ages: ['under 6 months', '6 mo – 5 yrs', '5–10 yrs', '10+ yrs'],
     reg_note: 'All vehicles registered in Bulgaria for the first time since the start of the year.',
-    since_prev: 'since March', r_growth: 'Change in cars since March', m_growth: 'Car growth',
+    since_prev: 'since {m}', r_growth: 'Change in cars since {m}', m_growth: 'Car growth',
     b_growth: 'Growth', delta_note: 'Right column — change since',
   },
 };
-const t = (k) => T[lang][k] ?? k;
+const prevMonth = () => (V.previous ? new Date(V.previous.date + 'T00:00:00').toLocaleDateString(lang === 'bg' ? 'bg-BG' : 'en-GB', { month: 'long' }) : '');
+const t = (k) => { const v = T[lang][k] ?? k; return typeof v === 'string' ? v.replace('{m}', prevMonth()) : v; };
 const loc = () => (lang === 'bg' ? 'bg-BG' : 'en-GB');
 
 /* ── formatting ────────────────────────────────────────── */
@@ -785,6 +786,8 @@ function renderInsights() {
   const brandTop = PREV ? [...BRANDS].filter((b) => PREV.brands[b.name]).sort((a, b) => b.total / PREV.brands[b.name] - a.total / PREV.brands[a.name])[0] : null;
   const pAge = PREV && PREV.m1_age, pTot = pAge ? pAge.reduce((a, b) => a + b, 0) : 1;
   const prevOld20 = pAge ? (pAge[4] / pTot) * 100 : 0, prevNew5 = pAge ? (pAge[0] / pTot) * 100 : 0;
+  const snapDates = Object.keys(V.snapshots || {}).sort();
+  const lastSnap = snapDates.length > 1 ? V.snapshots[snapDates[snapDates.length - 1]] : null;
   const months = PREV ? Math.round((new Date(V.date) - new Date(PREV.date)) / 2629746000) : 0;
   const old20 = (M1.age[4] / M1.total) * 100, new5 = (M1.age[0] / M1.total) * 100;
   const hist = Object.keys(NAT.history).sort();
@@ -827,8 +830,8 @@ function renderInsights() {
     ...(PREV ? [
       [fSigned(NAT.cars - NAT.carsPrev, 0),
         bg ? `Още коли за ${months} месеца` : `More cars in ${months} months`,
-        bg ? `От ${fmtDate(PREV.date)} до ${fmtDate(V.date)} леките автомобили се увеличават от ${fInt(NAT.carsPrev)} на ${fInt(NAT.cars)} (${fDelta(NAT.cars, NAT.carsPrev)}). Ръст има ${grew === 28 ? 'във всички 28 области' : `в ${grew} от 28 области`}, най-бърз ${vav(growTop.bg)} (${fDelta(growTop.cars, growTop.carsPrev)}).`
-           : `Between ${fmtDate(PREV.date)} and ${fmtDate(V.date)} passenger cars grew from ${fInt(NAT.carsPrev)} to ${fInt(NAT.cars)} (${fDelta(NAT.cars, NAT.carsPrev)}), in ${grew === 28 ? 'all 28 regions' : `${grew} of 28 regions`}. Fastest growth: ${growTop.en} (${fDelta(growTop.cars, growTop.carsPrev)}).`],
+        bg ? `От ${fmtDate(PREV.date)} до ${fmtDate(V.date)} леките автомобили се увеличават от ${fInt(NAT.carsPrev)} на ${fInt(NAT.cars)} (${fDelta(NAT.cars, NAT.carsPrev)}).${lastSnap ? ` Само от ${fmtDate(lastSnap.date)} насам: ${fSigned(NAT.cars - lastSnap.categories.M1, 0)}.` : ''} Ръст има ${grew === 28 ? 'във всички 28 области' : `в ${grew} от 28 области`}, най-бърз ${vav(growTop.bg)} (${fDelta(growTop.cars, growTop.carsPrev)}).`
+           : `Between ${fmtDate(PREV.date)} and ${fmtDate(V.date)} passenger cars grew from ${fInt(NAT.carsPrev)} to ${fInt(NAT.cars)} (${fDelta(NAT.cars, NAT.carsPrev)})${lastSnap ? ` — ${fSigned(NAT.cars - lastSnap.categories.M1, 0)} since ${fmtDate(lastSnap.date)}` : ''}, in ${grew === 28 ? 'all 28 regions' : `${grew} of 28 regions`}. Fastest growth: ${growTop.en} (${fDelta(growTop.cars, growTop.carsPrev)}).`],
       [fSigned(absTop[0].cars - absTop[0].carsPrev, 0),
         bg ? `Най-много нови коли ${vav(absTop[0].bg)}` : `Most added cars: ${absTop[0].en}`,
         bg ? `В бройки най-много са добавени ${vav(absTop[0].bg)} (${fSigned(absTop[0].cars - absTop[0].carsPrev, 0)}) и ${vav(absTop[1].bg)} (${fSigned(absTop[1].cars - absTop[1].carsPrev, 0)}) — заедно ${P_(absShare, 0)} от ръста в страната.`
