@@ -798,8 +798,8 @@ function renderElectric() {
       : { label: brand(x.name), n: x.n, sub: x.models.map((m) => `${m.name} (${fInt(m.n[0] + m.n[1])})`.replace(/ /g, '\u00a0')).join(', ') })));
     title = models ? (bg ? `Топ 10 модела, регистрирани за първи път през ${yr} г.` : `Top 10 models first registered in ${yr}`)
       : (bg ? `Топ 10 марки и водещите им модели, първи регистрации през ${yr} г.` : `Top 10 brands and their leading models, first registrations in ${yr}`);
-    note = bg ? 'Марките и моделите са за колите, регистрирани през годината. За всички електрически коли в движение МВР не ги публикува. Версиите на един модел са обединени.'
-      : 'Brands and models cover cars registered during the year; the ministry does not publish them for the whole electric fleet. Versions of a model are merged.';
+    note = bg ? `Класацията обхваща електрическите коли, регистрирани за първи път през ${yr} г. Общият брой на всички регистрирани в страната е ${fInt(fleet)}, но МВР не публикува разбивката му по марки и модели. Версиите на един модел са обединени.`
+      : `The ranking covers electric cars first registered in ${yr}. The total number registered in the country is ${fInt(fleet)}, but the ministry does not publish its breakdown by brand and model. Versions of a model are merged.`;
   } else if (state.ev === 'regions') {
     const items = REG.map((r) => { const d = D.regions[r.key], n = d.ev[0] + d.ev[1]; return { key: r.key, label: nameOf(r), value: (n / (d.cars[0] + d.cars[1])) * 100, extra: fInt(n) }; }).sort((a, b) => b.value - a.value);
     chart = barList(items, { fmt: (v) => fPct(v), active: state.selected });
@@ -821,10 +821,10 @@ function renderElectric() {
       : `С най-много регистрации е ${brand(topAll.name)} (${fInt(topAll.n[0] + topAll.n[1])}), а сред новите води ${brand(topNew.name)} (${fInt(topNew.n[0])}).`,
     `Най-регистрираният електрически модел е ${modelName(D.models[0])} (${fInt(D.models[0].n[0] + D.models[0].n[1])}), следван от ${modelName(D.models[1])} (${fInt(D.models[1].n[0] + D.models[1].n[1])}) и ${modelName(D.models[2])} (${fInt(D.models[2].n[0] + D.models[2].n[1])}).`,
     `${fPct(sofiaShare, 0)} от електрическите регистрации са в София-град.`,
-    `В движение има ${fDec((fleet / NAT.pop) * 1000, 1)} електрически коли на 1000 жители.`,
+    `Регистрирани са ${fDec((fleet / NAT.pop) * 1000, 1)} електрически коли на 1000 жители.`,
     snap ? `От ${fmtDate(snap.date)} електрическите са се увеличили с <b>${fInt(fleet - snap.electric)}</b>, а всички леки коли — с ${fInt(allCars - snap.categories.M1)}.` : null,
     `През ${yr} г. са регистрирани и ${fInt(D.plug_in)} plug-in хибрида, които не влизат в тези числа.`,
-    `<span class="fine">Броят на регистрациите е оценка с точност около 2 %: файловете на МВР дават горивото и вида на превозното средство поотделно, а тук са свързани по модел. Броят на колите в движение е точен.</span>`,
+    `<span class="fine">Броят на регистрациите е оценка с точност около 2 %: файловете на МВР дават горивото и вида на превозното средство поотделно, а тук са свързани по модел. Общият брой регистрирани коли е точен.</span>`,
   ] : [
     `One in <b>${fInt(100 / pNew)}</b> new cars in ${yr} is electric: about <b>${fInt(D.ev[0])}</b> of ${fInt(D.cars[0])}. Among used imports the share is ${fPct(pUsed)}.`,
     `${fPct(usedShare, 0)} of electric cars registered during the year are used.`,
@@ -838,7 +838,7 @@ function renderElectric() {
     `<span class="fine">Registration counts are estimates, accurate to about 2%: the ministry's files give fuel and vehicle type separately, and they are matched by model. The number of cars on record is exact.</span>`,
   ];
   $('#evBody').innerHTML = `<div class="big-stat">
-      <div><b class="num">${fInt(fleet)}</b><span>${bg ? 'електрически коли в движение' : 'electric cars on record'}</span></div>
+      <div><b class="num">${fInt(fleet)}</b><span>${bg ? 'регистрирани електрически коли' : 'registered electric cars'}</span></div>
       <div><b class="num">${fPct((fleet / allCars) * 100)}</b><span>${bg ? 'от всички леки коли' : 'of all passenger cars'}</span></div>
       <div><b class="num">${fPct(pNew)}</b><span>${bg ? `от новите коли през ${yr} г.` : `of new cars in ${yr}`}</span></div>
       <div><b class="num">${fPct(pUsed)}</b><span>${bg ? 'от внесените употребявани' : 'of used imports'}</span></div>
