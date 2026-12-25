@@ -16,13 +16,13 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 /* ── state ─────────────────────────────────────────────── */
 let lang = 'bg';
 try { if (localStorage.getItem('lang') === 'en') lang = 'en'; } catch (_) {}
-const state = { offer: 'top', metric: 'pop', selected: null, sort: { key: 'pop', dir: -1 }, query: '', veh: 'cat', brandSort: 'total', hou: 'rooms' };
+const state = { ev: 'brands', offer: 'top', metric: 'pop', selected: null, sort: { key: 'pop', dir: -1 }, query: '', veh: 'cat', brandSort: 'total', hou: 'rooms' };
 
 /* ── i18n ──────────────────────────────────────────────── */
 const T = {
   bg: {
     brand: 'България в числа', nav_map: 'Карта', nav_regions: 'Области', nav_population: 'Население',
-    nav_vehicles: 'Автомобили', nav_prices: 'Цени', prices_title: 'Цени и продажби на жилища', nav_migration: 'Миграция', mig_title: 'Миграция', nav_housing: 'Жилища', nav_insights: 'Изводи',
+    nav_vehicles: 'Автомобили', nav_electric: 'Електрически', ev_title: 'Електрически автомобили', nav_prices: 'Цени', prices_title: 'Цени и продажби на жилища', nav_migration: 'Миграция', mig_title: 'Миграция', nav_housing: 'Жилища', nav_insights: 'Изводи',
     hero_eyebrow: '28 области · данни 2024–2026', hero_title: 'България в числа',
     hero_lead: 'Население, икономика, автомобили и жилища — по области.',
     map_title: 'Карта', map_sub: 'Изберете показател и кликнете върху област.',
@@ -54,25 +54,26 @@ const T = {
     rooms: ['1 стая', '2 стаи', '3 стаи', '4 стаи', '5 стаи', '6+ стаи'],
     h_total: 'жилища общо', h_urbsh: 'в градовете', h_avg: 'на 100 жители',
     h_urban_note: 'Дял на жилищата в градовете.', h_per_note: 'Жилища на 100 реални жители (Евростат).',
-    h_rooms_note: 'Жилищен фонд по брой стаи, НСИ, 31.12.2024.',
+    h_rooms_note: 'Жилищен фонд по брой стаи, НСИ,', h_growth: 'Прираст', h_growth_kpi: 'спрямо година по-рано', h_growth_note: 'Увеличение на броя жилища спрямо',
     gap_note: 'Разликата идва основно от емигранти, които не са сменили адреса си. Стойността вдясно показва колко повече хора са регистрирани спрямо реално живеещите.',
     src: 'Източници', updated: 'Евростат — изтеглено',
     settlements: 'населени места', g_towns: 'Най-големи градове (настоящ адрес)',
     r_empty: 'Села без жители', r_under50: 'Села под 50 жители',
     r_old20: 'Коли над 20 г.', r_reg: 'Нови регистрации (2026)', r_regnew: 'От тях нови МПС', r_regev: 'От тях електрически',
     m_old20: 'Коли над 20 г.', m_ev: 'Електрически (нови рег.)',
+    v_models: 'Модели', models_head: 'Топ 10 модела леки автомобили, първи регистрации,', models_note: 'Нови и внесени употребявани коли с всякакво гориво. Версиите на един модел са обединени.',
     v_fuel: 'Гориво', v_reg: 'Регистрации', mvr: 'МВР',
     fuel_head: 'Леки автомобили по вид гориво', euro_head: 'Леки автомобили по екологична категория',
     fuel_note: 'Дизел, бензин, газ, хибрид и ток — по данни от талоните.',
     reg_head: 'Първоначални регистрации по възраст на превозното средство,', reg_ev: 'Дял на електрическите сред новите регистрации',
     reg_ages: ['до 6 месеца', '6 мес. – 5 г.', '5–10 г.', 'над 10 г.'],
     reg_note: 'Всички превозни средства, регистрирани за първи път в България от началото на годината.',
-    since_prev: 'от март', r_growth: 'Промяна на колите от март', m_growth: 'Ръст на колите',
+    since_prev: 'от {m}', r_growth: 'Промяна на колите от {m}', m_growth: 'Ръст на колите',
     b_growth: 'Ръст', delta_note: 'Вдясно — промяна спрямо',
   },
   en: {
     brand: 'Bulgaria in Numbers', nav_map: 'Map', nav_regions: 'Regions', nav_population: 'Population',
-    nav_vehicles: 'Vehicles', nav_prices: 'Prices', prices_title: 'House prices and sales', nav_migration: 'Migration', mig_title: 'Migration', nav_housing: 'Housing', nav_insights: 'Insights',
+    nav_vehicles: 'Vehicles', nav_electric: 'Electric', ev_title: 'Electric cars', nav_prices: 'Prices', prices_title: 'House prices and sales', nav_migration: 'Migration', mig_title: 'Migration', nav_housing: 'Housing', nav_insights: 'Insights',
     hero_eyebrow: '28 regions · data 2024–2026', hero_title: 'Bulgaria in Numbers',
     hero_lead: 'Population, economy, vehicles and housing — region by region.',
     map_title: 'Map', map_sub: 'Pick an indicator and click a region.',
@@ -104,24 +105,26 @@ const T = {
     rooms: ['1 room', '2 rooms', '3 rooms', '4 rooms', '5 rooms', '6+ rooms'],
     h_total: 'dwellings', h_urbsh: 'urban', h_avg: 'per 100 residents',
     h_urban_note: 'Share of dwellings in towns and cities.', h_per_note: 'Dwellings per 100 actual residents (Eurostat).',
-    h_rooms_note: 'Housing stock by number of rooms, NSI, 31 Dec 2024.',
+    h_rooms_note: 'Housing stock by number of rooms, NSI,', h_growth: 'Growth', h_growth_kpi: 'vs. a year earlier', h_growth_note: 'Increase in the number of dwellings since',
     gap_note: 'The gap comes mostly from emigrants who never changed their registered address. The figure on the right shows how many more people are registered than actually live there.',
     src: 'Sources', updated: 'Eurostat — fetched',
     settlements: 'settlements', g_towns: 'Largest towns (current address)',
     r_empty: 'Villages with no residents', r_under50: 'Villages under 50 residents',
     r_old20: 'Cars older than 20 yrs', r_reg: 'First registrations (2026)', r_regnew: 'of which brand new', r_regev: 'of which electric',
     m_old20: 'Cars 20+ yrs', m_ev: 'Electric (new reg.)',
+    v_models: 'Models', models_head: 'Top 10 car models, first registrations,', models_note: 'New and imported used cars of every fuel. Versions of a model are merged.',
     v_fuel: 'Fuel', v_reg: 'Registrations', mvr: 'Ministry of Interior',
     fuel_head: 'Passenger cars by fuel', euro_head: 'Passenger cars by emission standard',
     fuel_note: 'Diesel, petrol, gas, hybrid and electric — from registration documents.',
     reg_head: 'First registrations by vehicle age,', reg_ev: 'Electric share of first registrations',
     reg_ages: ['under 6 months', '6 mo – 5 yrs', '5–10 yrs', '10+ yrs'],
     reg_note: 'All vehicles registered in Bulgaria for the first time since the start of the year.',
-    since_prev: 'since March', r_growth: 'Change in cars since March', m_growth: 'Car growth',
+    since_prev: 'since {m}', r_growth: 'Change in cars since {m}', m_growth: 'Car growth',
     b_growth: 'Growth', delta_note: 'Right column — change since',
   },
 };
-const t = (k) => T[lang][k] ?? k;
+const prevMonth = () => (V.previous ? new Date(V.previous.date + 'T00:00:00').toLocaleDateString(lang === 'bg' ? 'bg-BG' : 'en-GB', { month: 'long' }) : '');
+const t = (k) => { const v = T[lang][k] ?? k; return typeof v === 'string' ? v.replace('{m}', prevMonth()) : v; };
 const loc = () => (lang === 'bg' ? 'bg-BG' : 'en-GB');
 
 /* ── formatting ────────────────────────────────────────── */
@@ -433,6 +436,7 @@ function renderPrices() {
   const bg = lang === 'bg', N = HM.nsi;
   const latest = (series) => { const k = Object.keys(series || {}).sort(); return k.length ? [k[k.length - 1], series[k[k.length - 1]]] : [null, null]; };
   const val = (key, entity, typ = 'total') => latest(((N[key] || {})[entity] || {})[typ])[1];
+  const prevQ = (p) => { const [y, q] = p.split('-Q').map(Number); return q > 1 ? `${y}-Q${q - 1}` : `${y - 1}-Q4`; };
   const qLabel = (p) => { const [y, q] = p.split('-Q'); return bg ? `${['I', 'II', 'III', 'IV'][q - 1]} трим. ${y} г.` : `Q${q} ${y}`; };
   const pc = (v) => (v == null ? '—' : fSigned(v, 1) + (bg ? ' %' : '%'));
   const cityList = Object.keys(N['hpi.cities.yoy'] || {});
@@ -441,7 +445,15 @@ function renderPrices() {
   const cn = (c) => (bg ? c : cityEn[c] || c);
 
   // Eurostat long series (2015 = 100)
-  const S = HM.eurostat_hpi.series, keys = Object.keys(S.total).sort(), last = keys[keys.length - 1];
+  // Eurostat lags NSI by a few weeks: newer NSI quarters (2025 = 100) are rebased onto the 2025 average
+  const S = Object.fromEntries(Object.entries(HM.eurostat_hpi.series).map(([k, v]) => [k, { ...v }]));
+  const euLast = Object.keys(S.total).sort().pop(), nsiIdx = (N['hpi.national.idx2025'] || {})['Общо за страната'] || {};
+  for (const typ of Object.keys(S)) {
+    const avg2025 = sum([1, 2, 3, 4], (q) => S[typ][`2025-Q${q}`]) / 4;
+    for (const [q, v] of Object.entries(nsiIdx[typ] || {})) if (q > euLast && v != null) S[typ][q] = (v * avg2025) / 100;
+  }
+  const keys = Object.keys(S.total).sort(), last = keys[keys.length - 1];
+  const longSrc = last > euLast ? (bg ? 'НСИ и Евростат' : 'NSI and Eurostat') : (bg ? 'Евростат' : 'Eurostat');
   const yearAgo = `${+last.slice(0, 4) - 1}${last.slice(4)}`;
   const natYoy = (S.total[last] / S.total[yearAgo] - 1) * 100;
   const avg2015 = sum(keys.filter((k) => k.startsWith('2015')), (k) => S.total[k]) / keys.filter((k) => k.startsWith('2015')).length;
@@ -482,33 +494,44 @@ function renderPrices() {
   const bySales = [...rows].filter((r) => r[4] != null).sort((a, b) => a[4] - b[4]);
   const salesDown = rows.filter((r) => r[4] < 0).length;
   const natSales = val('sales_count.national.yoy', 'Общо за страната'), natQoq = val('sales_count.national.qoq', 'Общо за страната');
+  // the same figures one quarter earlier, when we have them
+  const before = prevQ(period), old = (key, entity) => (((N[key] || {})[entity] || {}).total || {})[before];
+  const sofP0 = old('hpi.cities.yoy', 'София'), sofS0 = old('sales_count.cities.yoy', 'София'), natS0 = old('sales_count.national.yoy', 'Общо за страната');
+  const lastYr = `${+prevQ(last).slice(0, 4) - 1}${prevQ(last).slice(4)}`;
+  const natP0 = S.total[prevQ(last)] && S.total[lastYr] ? (S.total[prevQ(last)] / S.total[lastYr] - 1) * 100 : null;
+  const was = (v) => (v == null ? '' : `<span class="was">${qLabel(before)}: ${pc(v)}</span>`);
+  const exQ = (S.existing[last] / S.existing[prevQ(last)] - 1) * 100, nwQ = (S.new[last] / S.new[prevQ(last)] - 1) * 100;
+  const move = (v) => (bg ? (v < 0 ? 'поевтиняват' : 'поскъпват') : (v < 0 ? 'fell' : 'rose'));
+  const lowest = byPrice[byPrice.length - 1];
   const facts = bg ? [
-    `Жилищата в страната са поскъпнали <b>${fDec(times, 1)} пъти</b> спрямо 2015 г. и с <b>${pc(natYoy)}</b> за последната година (Евростат, ${qLabel(last)}).`,
+    `Жилищата в страната са поскъпнали <b>${fDec(times, 1)} пъти</b> спрямо 2015 г. и с <b>${pc(natYoy)}</b> за последната година (${longSrc}, ${qLabel(last)}).`,
+    `Само за последното тримесечие новите жилища ${move(nwQ)} с ${ab(nwQ)}, а съществуващите ${move(exQ)} с ${ab(exQ)}.`,
     `В София цените растат с <b>${pc(sof[1])}</b> за година (нови ${pc(sof[2])}, съществуващи ${pc(sof[3])}), но броят на продажбите ${sof[4] < 0 ? 'пада' : 'расте'} с <b>${ab(sof[4])}</b>.`,
     `Стойността на продажбите в София ${sof[5] < 0 ? 'спада' : 'расте'} с ${ab(sof[5])}${sof[5] > sof[4] ? ', по-малко от броя им — сделките са по-малко, но по-скъпи' : ''}.`,
-    `Най-бързо поскъпват жилищата ${vv(byPrice[0][0])} (${pc(byPrice[0][1])}), най-бавно — ${vv(byPrice[byPrice.length - 1][0])} (${pc(byPrice[byPrice.length - 1][1])}).`,
+    `Най-бързо поскъпват жилищата ${vv(byPrice[0][0])} (${pc(byPrice[0][1])}), ${lowest[1] < 0 ? `а ${vv(lowest[0])} поевтиняват` : `най-бавно — ${vv(lowest[0])}`} (${pc(lowest[1])}).`,
     `Продажбите намаляват ${salesDown === rows.length ? `във всички ${rows.length} големи града` : `в ${salesDown} от ${rows.length} големи града`}; най-силен е спадът ${vv(bySales[0][0])} (${pc(bySales[0][4])}). В цялата страна броят им ${natSales < 0 ? 'пада' : 'расте'} с ${ab(natSales)} спрямо година по-рано.`,
-    natQoq != null ? `Спрямо предходното тримесечие продажбите в страната ${natQoq < 0 ? 'намаляват' : 'растат'} с ${ab(natQoq)} — пролетта традиционно е по-активна.` : null,
+    natQoq != null ? `Спрямо предходното тримесечие продажбите в страната ${natQoq < 0 ? 'намаляват' : 'растат'} с ${ab(natQoq)}.` : null,
     `<span class="fine">Показателите за продажбите на НСИ са процентни изменения, а не брой сделки.</span>`,
   ] : [
-    `Housing in Bulgaria is <b>${fDec(times, 1)}×</b> as expensive as in 2015 and <b>${pc(natYoy)}</b> more than a year ago (Eurostat, ${qLabel(last)}).`,
+    `Housing in Bulgaria is <b>${fDec(times, 1)}×</b> as expensive as in 2015 and <b>${pc(natYoy)}</b> more than a year ago (${longSrc}, ${qLabel(last)}).`,
+    `In the last quarter alone, new homes ${move(nwQ)} ${ab(nwQ)} and existing homes ${move(exQ)} ${ab(exQ)}.`,
     `In Sofia prices rose <b>${pc(sof[1])}</b> year on year (new ${pc(sof[2])}, existing ${pc(sof[3])}), while the number of sales ${sof[4] < 0 ? 'fell' : 'rose'} <b>${ab(sof[4])}</b>.`,
     `The value of sales in Sofia ${sof[5] < 0 ? 'fell' : 'rose'} ${ab(sof[5])}${sof[5] > sof[4] ? ', less than their number — fewer but more expensive deals' : ''}.`,
-    `Prices rose fastest in ${cn(byPrice[0][0])} (${pc(byPrice[0][1])}) and slowest in ${cn(byPrice[byPrice.length - 1][0])} (${pc(byPrice[byPrice.length - 1][1])}).`,
+    `Prices rose fastest in ${cn(byPrice[0][0])} (${pc(byPrice[0][1])}) and ${lowest[1] < 0 ? 'fell' : 'slowest'} in ${cn(lowest[0])} (${pc(lowest[1])}).`,
     `Sales fell in ${salesDown === rows.length ? `all ${rows.length}` : `${salesDown} of the ${rows.length}`} largest cities, most of all in ${cn(bySales[0][0])} (${pc(bySales[0][4])}). Nationwide they ${natSales < 0 ? 'fell' : 'rose'} ${ab(natSales)} year on year.`,
-    natQoq != null ? `Compared with the previous quarter, national sales ${natQoq < 0 ? 'fell' : 'rose'} ${ab(natQoq)} — spring is usually busier.` : null,
+    natQoq != null ? `Compared with the previous quarter, national sales ${natQoq < 0 ? 'fell' : 'rose'} ${ab(natQoq)}.` : null,
     `<span class="fine">NSI sales indicators are percentage changes, not numbers of transactions.</span>`,
   ];
 
   $('#pricesSub').textContent = bg
-    ? `Индекси на цените и продажбите, НСИ — ${qLabel(period)} (предварителни данни). Дългият ред е от Евростат.`
-    : `Price and sales indices, NSI — ${qLabel(period)} (preliminary). The long series is from Eurostat.`;
+    ? `Индекси на цените и продажбите, НСИ — ${qLabel(period)} (предварителни данни). Дългият ред е от Евростат${last > euLast ? `, а ${qLabel(last)} е добавен от НСИ` : ''}.`
+    : `Price and sales indices, NSI — ${qLabel(period)} (preliminary). The long series is from Eurostat${last > euLast ? `, with ${qLabel(last)} added from NSI` : ''}.`;
   const html = `
     <div class="big-stat">
-      <div><b class="num">${pc(natYoy)}</b><span>${bg ? 'цени в страната, за година' : 'prices nationwide, year on year'}</span></div>
-      <div><b class="num">${pc(sof[1])}</b><span>${bg ? 'цени в София, за година' : 'prices in Sofia, year on year'}</span></div>
-      <div><b class="num">${pc(sof[4])}</b><span>${bg ? 'брой продажби в София' : 'number of sales in Sofia'}</span></div>
-      <div><b class="num">${pc(natSales)}</b><span>${bg ? 'брой продажби в страната' : 'number of sales nationwide'}</span></div>
+      <div><b class="num">${pc(natYoy)}</b><span>${bg ? 'цени в страната, за година' : 'prices nationwide, year on year'}</span>${was(natP0)}</div>
+      <div><b class="num">${pc(sof[1])}</b><span>${bg ? 'цени в София, за година' : 'prices in Sofia, year on year'}</span>${was(sofP0)}</div>
+      <div><b class="num">${pc(sof[4])}</b><span>${bg ? 'брой продажби в София, за година' : 'number of sales in Sofia, year on year'}</span>${was(sofS0)}</div>
+      <div><b class="num">${pc(natSales)}</b><span>${bg ? 'брой продажби в страната, за година' : 'number of sales nationwide, year on year'}</span>${was(natS0)}</div>
     </div>
     <div class="group-title" style="margin:0 0 6px">${bg ? 'Индекс на цените на жилищата в България, 2015 = 100' : 'House price index, Bulgaria, 2015 = 100'}</div>
     <div class="legend-inline" style="margin-bottom:4px">
@@ -691,13 +714,13 @@ function renderMigration() {
 }
 
 /* ── vehicles ──────────────────────────────────────────── */
-const BRAND = { 'ФОЛКСВАГЕН': 'Volkswagen', 'ОПЕЛ': 'Opel', 'МЕРЦЕДЕС': 'Mercedes-Benz', 'АУДИ': 'Audi', 'ТОЙОТА': 'Toyota', 'БМВ': 'BMW', 'ПЕЖО': 'Peugeot', 'ФОРД': 'Ford', 'РЕНО': 'Renault', 'ШКОДА': 'Škoda', 'ХОНДА': 'Honda', 'СИТРОЕН': 'Citroën', 'НИСАН': 'Nissan', 'ХЮНДАЙ': 'Hyundai', 'ФИАТ': 'Fiat', 'КИА': 'Kia', 'МАЗДА': 'Mazda', 'СЕАТ': 'SEAT', 'ДАЧИЯ': 'Dacia', 'СУЗУКИ': 'Suzuki', 'МИЦУБИШИ': 'Mitsubishi', 'ВОЛВО': 'Volvo', 'ДАЙХАТСУ': 'Daihatsu', 'ЛАНЧИЯ': 'Lancia', 'ДЕУ': 'Daewoo', 'САНГ ЙОНГ': 'SsangYong', 'СУБАРУ': 'Subaru', 'ВАЗ': 'Lada', 'ШЕВРОЛЕТ': 'Chevrolet', 'ДЖИП': 'Jeep', 'ЛЕНД РОВЕР': 'Land Rover', 'АЛФА РОМЕО': 'Alfa Romeo', 'МИНИ': 'Mini', 'ПОРШЕ': 'Porsche', 'ЛЕКСУС': 'Lexus', 'ТЕСЛА': 'Tesla', 'ЯГУАР': 'Jaguar' };
+const BRAND = { 'ФОЛКСВАГЕН': 'Volkswagen', 'ОПЕЛ': 'Opel', 'МЕРЦЕДЕС': 'Mercedes-Benz', 'АУДИ': 'Audi', 'ТОЙОТА': 'Toyota', 'БМВ': 'BMW', 'ПЕЖО': 'Peugeot', 'ФОРД': 'Ford', 'РЕНО': 'Renault', 'ШКОДА': 'Škoda', 'ХОНДА': 'Honda', 'СИТРОЕН': 'Citroën', 'НИСАН': 'Nissan', 'ХЮНДАЙ': 'Hyundai', 'ФИАТ': 'Fiat', 'КИА': 'Kia', 'МАЗДА': 'Mazda', 'СЕАТ': 'SEAT', 'ДАЧИЯ': 'Dacia', 'СУЗУКИ': 'Suzuki', 'МИЦУБИШИ': 'Mitsubishi', 'ВОЛВО': 'Volvo', 'ДАЙХАТСУ': 'Daihatsu', 'ЛАНЧИЯ': 'Lancia', 'ДЕУ': 'Daewoo', 'САНГ ЙОНГ': 'SsangYong', 'БИД': 'BYD', 'ЛИЙПМОТОР': 'Leapmotor', 'МГ': 'MG', 'ЗЕКР': 'Zeekr', 'СМАРТ': 'Smart', 'СУБАРУ': 'Subaru', 'ВАЗ': 'Lada', 'ШЕВРОЛЕТ': 'Chevrolet', 'ДЖИП': 'Jeep', 'ЛЕНД РОВЕР': 'Land Rover', 'АЛФА РОМЕО': 'Alfa Romeo', 'МИНИ': 'Mini', 'ПОРШЕ': 'Porsche', 'ЛЕКСУС': 'Lexus', 'ТЕСЛА': 'Tesla', 'ЯГУАР': 'Jaguar' };
 const CATS = V.categories, BRANDS = V.brands;
 const M1 = CATS.find((c) => c.id === 'M1');
 const fmtDate = (iso) => new Date(iso + 'T00:00:00').toLocaleDateString(loc(), { day: 'numeric', month: 'long', year: 'numeric' });
 
 function renderVehicles() {
-  segmented($('#vehTabs'), [['cat', t('v_cat')], ['brands', t('v_brands')], ['age', t('v_age')], ['fuel', t('v_fuel')], ['reg', t('v_reg')]], state.veh, (id) => { state.veh = id; renderVehicles(); });
+  segmented($('#vehTabs'), [['cat', t('v_cat')], ['brands', t('v_brands')], ['models', t('v_models')], ['age', t('v_age')], ['fuel', t('v_fuel')], ['reg', t('v_reg')]], state.veh, (id) => { state.veh = id; renderVehicles(); });
   const note = (k) => `<p class="chart-note">${esc(t(k))} ${esc(t('mvr'))}, ${fmtDate(V.date).replace(/\.?$/, '.')}</p>`;
   const body = $('#vehBody');
   if (state.veh === 'cat') {
@@ -717,6 +740,9 @@ function renderVehicles() {
         : { fmt: state.brandSort === 'total' ? fInt : (v) => fPct(v), max: state.brandSort === 'total' ? undefined : 100 })
       + note('brand_note');
     segmented($('#brandSort'), [['total', t('b_total')], ['new', t('b_new')], ['old', t('b_old')], ...(PREV ? [['growth', t('b_growth')]] : [])], state.brandSort, (id) => { state.brandSort = id; renderVehicles(); });
+  } else if (state.veh === 'models') {
+    body.innerHTML = `<div class="group-title" style="margin:0 0 12px">${esc(t('models_head'))} ${V.first_reg.year}</div>`
+      + stackedBars(V.electric.car_models.map((m) => ({ label: modelName(m), n: m.n }))) + note('models_note');
   } else if (state.veh === 'fuel') {
     const lbl = (x) => (lang === 'bg' ? x.bg : x.en);
     const fuelTotal = sum(V.fuel, (x) => x.n), euroTotal = sum(V.euro, (x) => x.n);
@@ -744,9 +770,88 @@ function renderVehicles() {
   }
 }
 
+/* ── electric cars ─────────────────────────────────────── */
+// new + used registrations in one bar; `sub` is an optional line under the bar
+function stackedBars(items) {
+  const bg = lang === 'bg', max = Math.max(...items.map((i) => i.n[0] + i.n[1]));
+  const [nw, us] = bg ? ['Нови', 'Употребявани'] : ['New', 'Used'];
+  return `<div class="legend-inline"><span><i class="swatch"></i>${nw}</span><span><i class="swatch light"></i>${us}</span></div><div class="bars">`
+    + items.map((i) => `<div class="bar-row" title="${nw}: ${fInt(i.n[0])} · ${us}: ${fInt(i.n[1])}"><span class="lbl">${esc(i.label)}</span>
+      <span class="track"><span class="fill light" style="width:${((i.n[0] + i.n[1]) / max) * 100}%"></span><span class="fill" style="width:${(i.n[0] / max) * 100}%"></span></span>
+      <span class="val">${fInt(i.n[0] + i.n[1])}</span>${i.sub ? `<span class="bar-sub">${esc(i.sub)}</span>` : ''}</div>`).join('') + '</div>';
+}
+const brandName = (n) => BRAND[n] || n;
+const modelName = (m) => `${brandName(m.brand)} ${m.name}`;
+function renderElectric() {
+  const D = V.electric, bg = lang === 'bg', yr = V.first_reg.year;
+  const [fleet, allCars] = D.fleet.cars, reg = D.ev[0] + D.ev[1];
+  const brand = brandName;
+  const pNew = (D.ev[0] / D.cars[0]) * 100, pUsed = (D.ev[1] / D.cars[1]) * 100;
+  const snap = Object.values(V.snapshots || {}).filter((x) => x.electric).sort((a, b) => a.date.localeCompare(b.date)).pop();
+  segmented($('#evTabs'), [['brands', t('v_brands')], ['models', t('v_models')], ['regions', t('nav_regions')], ['kinds', bg ? 'Видове МПС' : 'Vehicle types']], state.ev, (id) => { state.ev = id; renderElectric(); });
+  $('#evSub').textContent = bg ? `Само изцяло на батерии, без хибриди. ${t('mvr')}, ${fmtDate(V.date)}` : `Battery-electric only, no hybrids. ${t('mvr')}, ${fmtDate(V.date)}.`;
+
+  let chart, title, note;
+  if (state.ev === 'brands' || state.ev === 'models') {
+    const models = state.ev === 'models';
+    chart = stackedBars(D[state.ev].map((x) => (models ? { label: modelName(x), n: x.n }
+      : { label: brand(x.name), n: x.n, sub: x.models.map((m) => `${m.name} (${fInt(m.n[0] + m.n[1])})`.replace(/ /g, '\u00a0')).join(', ') })));
+    title = models ? (bg ? `Топ 10 модела, регистрирани за първи път през ${yr} г.` : `Top 10 models first registered in ${yr}`)
+      : (bg ? `Топ 10 марки и водещите им модели, първи регистрации през ${yr} г.` : `Top 10 brands and their leading models, first registrations in ${yr}`);
+    note = bg ? 'Марките и моделите са за колите, регистрирани през годината. За всички електрически коли в движение МВР не ги публикува. Версиите на един модел са обединени.'
+      : 'Brands and models cover cars registered during the year; the ministry does not publish them for the whole electric fleet. Versions of a model are merged.';
+  } else if (state.ev === 'regions') {
+    const items = REG.map((r) => { const d = D.regions[r.key], n = d.ev[0] + d.ev[1]; return { key: r.key, label: nameOf(r), value: (n / (d.cars[0] + d.cars[1])) * 100, extra: fInt(n) }; }).sort((a, b) => b.value - a.value);
+    chart = barList(items, { fmt: (v) => fPct(v), active: state.selected });
+    title = bg ? `Дял на електрическите сред първите регистрации на коли, ${yr} г.` : `Electric share of first car registrations, ${yr}`;
+    note = bg ? 'Нови и употребявани заедно. Вдясно е броят електрически коли.' : 'New and used together. The right column is the number of electric cars.';
+  } else {
+    const kinds = { cars: bg ? 'Леки автомобили' : 'Cars', vans: bg ? 'Бусове и камиони' : 'Vans and trucks', buses: bg ? 'Автобуси' : 'Buses', light: bg ? 'Мотори и мопеди' : 'Motorcycles, mopeds' };
+    chart = barList(Object.keys(kinds).map((k) => ({ label: kinds[k], value: (D.fleet[k][0] / D.fleet[k][1]) * 100, extra: fInt(D.fleet[k][0]) })), { fmt: (v) => fPct(v) });
+    title = bg ? 'Дял на електрическите сред всички регистрирани' : 'Electric share of all registered vehicles';
+    note = bg ? 'Вдясно е броят електрически превозни средства.' : 'The right column is the number of electric vehicles.';
+  }
+
+  const sofia = D.regions['СОФИЯ'], sofiaShare = ((sofia.ev[0] + sofia.ev[1]) / reg) * 100;
+  const topNew = [...D.brands].sort((a, b) => b.n[0] - a.n[0])[0], topAll = D.brands[0], usedShare = (D.ev[1] / reg) * 100;
+  const f = bg ? [
+    `Електрическа е всяка <b>${fInt(100 / pNew)}-ма</b> нова кола през ${yr} г.: около <b>${fInt(D.ev[0])}</b> от ${fInt(D.cars[0])}. При внесените употребявани делът е ${fPct(pUsed)}.`,
+    `${fPct(usedShare, 0)} от електрическите коли, регистрирани през годината, са употребявани.`,
+    topNew === topAll ? `${brand(topAll.name)} води и общо (${fInt(topAll.n[0] + topAll.n[1])} регистрации), и сред новите коли (${fInt(topNew.n[0])}).`
+      : `С най-много регистрации е ${brand(topAll.name)} (${fInt(topAll.n[0] + topAll.n[1])}), а сред новите води ${brand(topNew.name)} (${fInt(topNew.n[0])}).`,
+    `Най-регистрираният електрически модел е ${modelName(D.models[0])} (${fInt(D.models[0].n[0] + D.models[0].n[1])}), следван от ${modelName(D.models[1])} (${fInt(D.models[1].n[0] + D.models[1].n[1])}) и ${modelName(D.models[2])} (${fInt(D.models[2].n[0] + D.models[2].n[1])}).`,
+    `${fPct(sofiaShare, 0)} от електрическите регистрации са в София-град.`,
+    `В движение има ${fDec((fleet / NAT.pop) * 1000, 1)} електрически коли на 1000 жители.`,
+    snap ? `От ${fmtDate(snap.date)} електрическите са се увеличили с <b>${fInt(fleet - snap.electric)}</b>, а всички леки коли — с ${fInt(allCars - snap.categories.M1)}.` : null,
+    `През ${yr} г. са регистрирани и ${fInt(D.plug_in)} plug-in хибрида, които не влизат в тези числа.`,
+    `<span class="fine">Броят на регистрациите е оценка с точност около 2 %: файловете на МВР дават горивото и вида на превозното средство поотделно, а тук са свързани по модел. Броят на колите в движение е точен.</span>`,
+  ] : [
+    `One in <b>${fInt(100 / pNew)}</b> new cars in ${yr} is electric: about <b>${fInt(D.ev[0])}</b> of ${fInt(D.cars[0])}. Among used imports the share is ${fPct(pUsed)}.`,
+    `${fPct(usedShare, 0)} of electric cars registered during the year are used.`,
+    topNew === topAll ? `${brand(topAll.name)} leads both overall (${fInt(topAll.n[0] + topAll.n[1])} registrations) and among new cars (${fInt(topNew.n[0])}).`
+      : `${brand(topAll.name)} has the most registrations (${fInt(topAll.n[0] + topAll.n[1])}); among new cars ${brand(topNew.name)} leads (${fInt(topNew.n[0])}).`,
+    `The most registered electric model is the ${modelName(D.models[0])} (${fInt(D.models[0].n[0] + D.models[0].n[1])}), followed by the ${modelName(D.models[1])} (${fInt(D.models[1].n[0] + D.models[1].n[1])}) and the ${modelName(D.models[2])} (${fInt(D.models[2].n[0] + D.models[2].n[1])}).`,
+    `${fPct(sofiaShare, 0)} of electric registrations are in Sofia City.`,
+    `There are ${fDec((fleet / NAT.pop) * 1000, 1)} electric cars per 1,000 residents.`,
+    snap ? `Since ${fmtDate(snap.date)} the electric fleet grew by <b>${fInt(fleet - snap.electric)}</b>, and the whole car fleet by ${fInt(allCars - snap.categories.M1)}.` : null,
+    `Another ${fInt(D.plug_in)} plug-in hybrids were registered in ${yr}; they are not included here.`,
+    `<span class="fine">Registration counts are estimates, accurate to about 2%: the ministry's files give fuel and vehicle type separately, and they are matched by model. The number of cars on record is exact.</span>`,
+  ];
+  $('#evBody').innerHTML = `<div class="big-stat">
+      <div><b class="num">${fInt(fleet)}</b><span>${bg ? 'електрически коли в движение' : 'electric cars on record'}</span></div>
+      <div><b class="num">${fPct((fleet / allCars) * 100)}</b><span>${bg ? 'от всички леки коли' : 'of all passenger cars'}</span></div>
+      <div><b class="num">${fPct(pNew)}</b><span>${bg ? `от новите коли през ${yr} г.` : `of new cars in ${yr}`}</span></div>
+      <div><b class="num">${fPct(pUsed)}</b><span>${bg ? 'от внесените употребявани' : 'of used imports'}</span></div>
+    </div>
+    <div class="group-title" style="margin:0 0 12px">${esc(title)}</div>${chart}<p class="chart-note">${esc(note)}</p>
+    <ul class="facts">${f.filter(Boolean).map((x) => `<li>${x}</li>`).join('')}</ul>`;
+}
+
 /* ── housing ───────────────────────────────────────────── */
+const HP = window.HOUSING_PREV;
 function renderHousing() {
-  segmented($('#houTabs'), [['rooms', t('h_rooms')], ['urban', t('h_urban')], ['per', t('h_per')]], state.hou, (id) => { state.hou = id; renderHousing(); });
+  const dot = (x) => x.replace(/\.?$/, '.');
+  segmented($('#houTabs'), [['rooms', t('h_rooms')], ['urban', t('h_urban')], ['per', t('h_per')], ...(HP ? [['growth', t('h_growth')]] : [])], state.hou, (id) => { state.hou = id; renderHousing(); });
   const body = $('#houBody');
   if (state.hou === 'rooms') {
     const rooms = t('rooms');
@@ -754,12 +859,17 @@ function renderHousing() {
         <div><b class="num">${fMil(H.total)}</b><span>${esc(t('h_total'))}</span></div>
         <div><b class="num">${fPct((H.urban / H.total) * 100)}</b><span>${esc(t('h_urbsh'))}</span></div>
         <div><b class="num">${fDec(NAT.dwell, 1)}</b><span>${esc(t('h_avg'))}</span></div>
+        ${HP ? `<div><b class="num">${fSigned(H.total - HP.total, 0)}</b><span>${esc(t('h_growth_kpi'))}</span></div>` : ''}
       </div>`
       + barList(H.rooms.map((v, i) => ({ label: rooms[i], value: v })), { fmt: (v) => fPct((v / H.total) * 100) })
-      + `<p class="chart-note">${esc(t('h_rooms_note'))}</p>`;
+      + `<p class="chart-note">${esc(t('h_rooms_note'))} ${dot(fmtDate(window.HOUSING_DATE))}</p>`;
   } else if (state.hou === 'urban') {
     body.innerHTML = barList([...REG].sort((a, b) => b.urban - a.urban).map((r) => ({ key: r.key, label: nameOf(r), value: r.urban })), { fmt: (v) => fPct(v), max: 100, active: state.selected })
       + `<p class="chart-note">${esc(t('h_urban_note'))}</p>`;
+  } else if (state.hou === 'growth') {
+    const items = REG.map((r) => ({ key: r.key, label: nameOf(r), value: r.housing - HP.regions[r.key], extra: fDelta(r.housing, HP.regions[r.key]) })).sort((a, b) => b.value - a.value);
+    body.innerHTML = barList(items, { fmt: (v) => fSigned(v, 0), active: state.selected })
+      + `<p class="chart-note">${esc(t('h_growth_note'))} ${dot(fmtDate(HP.date))}</p>`;
   } else {
     body.innerHTML = barList([...REG].sort((a, b) => b.dwell - a.dwell).map((r) => ({ key: r.key, label: nameOf(r), value: r.dwell })), { fmt: (v) => fDec(v, 1), active: state.selected })
       + `<p class="chart-note">${esc(t('h_per_note'))}</p>`;
@@ -785,6 +895,8 @@ function renderInsights() {
   const brandTop = PREV ? [...BRANDS].filter((b) => PREV.brands[b.name]).sort((a, b) => b.total / PREV.brands[b.name] - a.total / PREV.brands[a.name])[0] : null;
   const pAge = PREV && PREV.m1_age, pTot = pAge ? pAge.reduce((a, b) => a + b, 0) : 1;
   const prevOld20 = pAge ? (pAge[4] / pTot) * 100 : 0, prevNew5 = pAge ? (pAge[0] / pTot) * 100 : 0;
+  const snapDates = Object.keys(V.snapshots || {}).sort();
+  const lastSnap = snapDates.length > 1 ? V.snapshots[snapDates[snapDates.length - 1]] : null;
   const months = PREV ? Math.round((new Date(V.date) - new Date(PREV.date)) / 2629746000) : 0;
   const old20 = (M1.age[4] / M1.total) * 100, new5 = (M1.age[0] / M1.total) * 100;
   const hist = Object.keys(NAT.history).sort();
@@ -827,8 +939,8 @@ function renderInsights() {
     ...(PREV ? [
       [fSigned(NAT.cars - NAT.carsPrev, 0),
         bg ? `Още коли за ${months} месеца` : `More cars in ${months} months`,
-        bg ? `От ${fmtDate(PREV.date)} до ${fmtDate(V.date)} леките автомобили се увеличават от ${fInt(NAT.carsPrev)} на ${fInt(NAT.cars)} (${fDelta(NAT.cars, NAT.carsPrev)}). Ръст има ${grew === 28 ? 'във всички 28 области' : `в ${grew} от 28 области`}, най-бърз ${vav(growTop.bg)} (${fDelta(growTop.cars, growTop.carsPrev)}).`
-           : `Between ${fmtDate(PREV.date)} and ${fmtDate(V.date)} passenger cars grew from ${fInt(NAT.carsPrev)} to ${fInt(NAT.cars)} (${fDelta(NAT.cars, NAT.carsPrev)}), in ${grew === 28 ? 'all 28 regions' : `${grew} of 28 regions`}. Fastest growth: ${growTop.en} (${fDelta(growTop.cars, growTop.carsPrev)}).`],
+        bg ? `От ${fmtDate(PREV.date)} до ${fmtDate(V.date)} леките автомобили се увеличават от ${fInt(NAT.carsPrev)} на ${fInt(NAT.cars)} (${fDelta(NAT.cars, NAT.carsPrev)}).${lastSnap ? ` Само от ${fmtDate(lastSnap.date)} насам: ${fSigned(NAT.cars - lastSnap.categories.M1, 0)}.` : ''} Ръст има ${grew === 28 ? 'във всички 28 области' : `в ${grew} от 28 области`}, най-бърз ${vav(growTop.bg)} (${fDelta(growTop.cars, growTop.carsPrev)}).`
+           : `Between ${fmtDate(PREV.date)} and ${fmtDate(V.date)} passenger cars grew from ${fInt(NAT.carsPrev)} to ${fInt(NAT.cars)} (${fDelta(NAT.cars, NAT.carsPrev)})${lastSnap ? ` — ${fSigned(NAT.cars - lastSnap.categories.M1, 0)} since ${fmtDate(lastSnap.date)}` : ''}, in ${grew === 28 ? 'all 28 regions' : `${grew} of 28 regions`}. Fastest growth: ${growTop.en} (${fDelta(growTop.cars, growTop.carsPrev)}).`],
       [fSigned(absTop[0].cars - absTop[0].carsPrev, 0),
         bg ? `Най-много нови коли ${vav(absTop[0].bg)}` : `Most added cars: ${absTop[0].en}`,
         bg ? `В бройки най-много са добавени ${vav(absTop[0].bg)} (${fSigned(absTop[0].cars - absTop[0].carsPrev, 0)}) и ${vav(absTop[1].bg)} (${fSigned(absTop[1].cars - absTop[1].carsPrev, 0)}) — заедно ${P_(absShare, 0)} от ръста в страната.`
@@ -852,7 +964,7 @@ function renderFooter() {
   const src = bg ? [
     [`Население по постоянен и настоящ адрес — ГРАО, ${fmtDate(P.date)}`, 'https://www.grao.bg/tables.html'],
     [`Регистрирани МПС — МВР, ${fmtDate(V.date)}`, 'https://data.egov.bg'],
-    ['Жилищен фонд — НСИ, 31.12.2024', 'https://www.nsi.bg/statistical-data/244/786'],
+    [`Жилищен фонд — НСИ, ${fmtDate(window.HOUSING_DATE)}`, 'https://www.nsi.bg/statistical-data/244/786'],
     [`Вътрешна и външна миграция — НСИ, ${MIG.external.year} г.`, 'https://www.nsi.bg'],
     ['Индекси на цените и показатели за продажбите на жилища — НСИ; индекс на цените от 2015 г. — Евростат', 'https://www.nsi.bg'],
     ['Средни цени на предлагане по квартали — imot.bg', 'https://www.imot.bg/sredni-ceni'],
@@ -861,7 +973,7 @@ function renderFooter() {
   ] : [
     [`Population by permanent and current address — GRAO, ${fmtDate(P.date)}`, 'https://www.grao.bg/tables.html'],
     [`Registered vehicles — Ministry of Interior, ${fmtDate(V.date)}`, 'https://data.egov.bg'],
-    ['Housing stock — NSI, 31 Dec 2024', 'https://www.nsi.bg/statistical-data/244/786'],
+    [`Housing stock — NSI, ${fmtDate(window.HOUSING_DATE)}`, 'https://www.nsi.bg/statistical-data/244/786'],
     [`Internal and international migration — NSI, ${MIG.external.year}`, 'https://www.nsi.bg'],
     ['House price indices and housing sales indicators — NSI; house price index since 2015 — Eurostat', 'https://www.nsi.bg'],
     ['Median asking prices by neighbourhood — imot.bg', 'https://www.imot.bg/sredni-ceni'],
@@ -880,7 +992,7 @@ function applyLang() {
   $('#search').placeholder = t('search');
   $('#langBtn').textContent = lang === 'bg' ? 'EN' : 'БГ';
   renderKpis(); renderMetricPicker(); renderMap(); renderPanel(); renderTable();
-  renderGap(); renderCities(); renderMigration(); renderVehicles(); renderHousing(); renderPrices(); renderInsights(); renderFooter();
+  renderGap(); renderCities(); renderMigration(); renderVehicles(); renderElectric(); renderHousing(); renderPrices(); renderInsights(); renderFooter();
 }
 $('#langBtn').addEventListener('click', () => {
   lang = lang === 'bg' ? 'en' : 'bg';
