@@ -24,6 +24,8 @@ from pathlib import Path
 OUT = Path(__file__).resolve().parent.parent / "data" / "housing_market.js"
 M = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
 ROMAN = {"I": 1, "II": 2, "III": 3, "IV": 4}
+# NSI spells this zone differently from one quarter to the next
+ALIASES = {"Югозападна Южна централна България": "Югозападна и Южна централна България"}
 TYPES = {"1": "total", "1.1": "new", "1.2": "existing"}
 
 
@@ -108,6 +110,7 @@ def parse_nsi(path):
             entity = clean(r[0])
         if level == "regions":
             entity = clean(r[2] if len(r) > 2 else "")
+            entity = ALIASES.get(entity, entity)
             if not entity:
                 continue
         for col, period in periods.items():
