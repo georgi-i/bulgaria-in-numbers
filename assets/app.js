@@ -798,8 +798,8 @@ function renderElectric() {
       : { label: brand(x.name), n: x.n, sub: x.models.map((m) => `${m.name} (${fInt(m.n[0] + m.n[1])})`.replace(/ /g, '\u00a0')).join(', ') })));
     title = models ? (bg ? `Топ 10 модела, регистрирани за първи път през ${yr} г.` : `Top 10 models first registered in ${yr}`)
       : (bg ? `Топ 10 марки и водещите им модели, първи регистрации през ${yr} г.` : `Top 10 brands and their leading models, first registrations in ${yr}`);
-    note = bg ? `Класацията обхваща електрическите коли, регистрирани за първи път през ${yr} г. Общият брой на всички регистрирани в страната е ${fInt(fleet)}, но МВР не публикува разбивката му по марки и модели. Версиите на един модел са обединени.`
-      : `The ranking covers electric cars first registered in ${yr}. The total number registered in the country is ${fInt(fleet)}, but the ministry does not publish its breakdown by brand and model. Versions of a model are merged.`;
+    note = bg ? `Електрически коли, регистрирани за първи път през ${yr} г. Версиите на един модел са обединени.`
+      : `Electric cars first registered in ${yr}. Versions of a model are merged.`;
   } else if (state.ev === 'regions') {
     const items = REG.map((r) => { const d = D.regions[r.key], n = d.ev[0] + d.ev[1]; return { key: r.key, label: nameOf(r), value: (n / (d.cars[0] + d.cars[1])) * 100, extra: fInt(n) }; }).sort((a, b) => b.value - a.value);
     chart = barList(items, { fmt: (v) => fPct(v), active: state.selected });
