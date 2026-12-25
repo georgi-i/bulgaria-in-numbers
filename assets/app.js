@@ -61,6 +61,7 @@ const T = {
     r_empty: 'Села без жители', r_under50: 'Села под 50 жители',
     r_old20: 'Коли над 20 г.', r_reg: 'Нови регистрации (2026)', r_regnew: 'От тях нови МПС', r_regev: 'От тях електрически',
     m_old20: 'Коли над 20 г.', m_ev: 'Електрически (нови рег.)',
+    v_models: 'Модели', models_head: 'Топ 10 модела леки автомобили, първи регистрации,', models_note: 'Нови и внесени употребявани коли с всякакво гориво. Версиите на един модел са обединени.',
     v_fuel: 'Гориво', v_reg: 'Регистрации', mvr: 'МВР',
     fuel_head: 'Леки автомобили по вид гориво', euro_head: 'Леки автомобили по екологична категория',
     fuel_note: 'Дизел, бензин, газ, хибрид и ток — по данни от талоните.',
@@ -111,6 +112,7 @@ const T = {
     r_empty: 'Villages with no residents', r_under50: 'Villages under 50 residents',
     r_old20: 'Cars older than 20 yrs', r_reg: 'First registrations (2026)', r_regnew: 'of which brand new', r_regev: 'of which electric',
     m_old20: 'Cars 20+ yrs', m_ev: 'Electric (new reg.)',
+    v_models: 'Models', models_head: 'Top 10 car models, first registrations,', models_note: 'New and imported used cars of every fuel. Versions of a model are merged.',
     v_fuel: 'Fuel', v_reg: 'Registrations', mvr: 'Ministry of Interior',
     fuel_head: 'Passenger cars by fuel', euro_head: 'Passenger cars by emission standard',
     fuel_note: 'Diesel, petrol, gas, hybrid and electric — from registration documents.',
@@ -718,7 +720,7 @@ const M1 = CATS.find((c) => c.id === 'M1');
 const fmtDate = (iso) => new Date(iso + 'T00:00:00').toLocaleDateString(loc(), { day: 'numeric', month: 'long', year: 'numeric' });
 
 function renderVehicles() {
-  segmented($('#vehTabs'), [['cat', t('v_cat')], ['brands', t('v_brands')], ['age', t('v_age')], ['fuel', t('v_fuel')], ['reg', t('v_reg')]], state.veh, (id) => { state.veh = id; renderVehicles(); });
+  segmented($('#vehTabs'), [['cat', t('v_cat')], ['brands', t('v_brands')], ['models', t('v_models')], ['age', t('v_age')], ['fuel', t('v_fuel')], ['reg', t('v_reg')]], state.veh, (id) => { state.veh = id; renderVehicles(); });
   const note = (k) => `<p class="chart-note">${esc(t(k))} ${esc(t('mvr'))}, ${fmtDate(V.date).replace(/\.?$/, '.')}</p>`;
   const body = $('#vehBody');
   if (state.veh === 'cat') {
@@ -738,6 +740,9 @@ function renderVehicles() {
         : { fmt: state.brandSort === 'total' ? fInt : (v) => fPct(v), max: state.brandSort === 'total' ? undefined : 100 })
       + note('brand_note');
     segmented($('#brandSort'), [['total', t('b_total')], ['new', t('b_new')], ['old', t('b_old')], ...(PREV ? [['growth', t('b_growth')]] : [])], state.brandSort, (id) => { state.brandSort = id; renderVehicles(); });
+  } else if (state.veh === 'models') {
+    body.innerHTML = `<div class="group-title" style="margin:0 0 12px">${esc(t('models_head'))} ${V.first_reg.year}</div>`
+      + stackedBars(V.electric.car_models.map((m) => ({ label: modelName(m), n: m.n }))) + note('models_note');
   } else if (state.veh === 'fuel') {
     const lbl = (x) => (lang === 'bg' ? x.bg : x.en);
     const fuelTotal = sum(V.fuel, (x) => x.n), euroTotal = sum(V.euro, (x) => x.n);
@@ -766,31 +771,35 @@ function renderVehicles() {
 }
 
 /* ── electric cars ─────────────────────────────────────── */
-const EV_MODEL = { 'ТЕСЛА МОДЕЛ И': 'Tesla Model Y', 'ТЕСЛА МОДЕЛ 3': 'Tesla Model 3', 'ТЕСЛА МОДЕЛ С': 'Tesla Model S', 'ХЮНДАЙ КОНА': 'Hyundai Kona', 'ХЮНДАЙ АЙОНИК 5': 'Hyundai Ioniq 5', 'ХЮНДАЙ АЙОНИК 6': 'Hyundai Ioniq 6', 'ХЮНДАЙ ИНСТЕР': 'Hyundai Inster', 'РЕНО ЗОЕ': 'Renault Zoe', 'РЕНО 5 Е ТЕХ ЕЛЕКТРИК': 'Renault 5 E-Tech', 'КИА НИРО': 'Kia Niro', 'КИА Е В 6': 'Kia EV6', 'КИА Е В 3': 'Kia EV3', 'ДАЧИЯ СПРИНГ': 'Dacia Spring', 'БИД САЛИОН 7': 'BYD Sealion 7', 'БИД ДОЛФИН СЪРФ': 'BYD Dolphin Surf', 'ФОЛКСВАГЕН АЙ ДИ 4 ПРО': 'Volkswagen ID.4 Pro', 'ФОЛКСВАГЕН АЙ ДИ.3 ПРО': 'Volkswagen ID.3 Pro', 'ТОЙОТА БЗ4Х': 'Toyota bZ4X', 'НИСАН ЛИЙФ': 'Nissan Leaf' };
+// new + used registrations in one bar; `sub` is an optional line under the bar
+function stackedBars(items) {
+  const bg = lang === 'bg', max = Math.max(...items.map((i) => i.n[0] + i.n[1]));
+  const [nw, us] = bg ? ['Нови', 'Употребявани'] : ['New', 'Used'];
+  return `<div class="legend-inline"><span><i class="swatch"></i>${nw}</span><span><i class="swatch light"></i>${us}</span></div><div class="bars">`
+    + items.map((i) => `<div class="bar-row" title="${nw}: ${fInt(i.n[0])} · ${us}: ${fInt(i.n[1])}"><span class="lbl">${esc(i.label)}</span>
+      <span class="track"><span class="fill light" style="width:${((i.n[0] + i.n[1]) / max) * 100}%"></span><span class="fill" style="width:${(i.n[0] / max) * 100}%"></span></span>
+      <span class="val">${fInt(i.n[0] + i.n[1])}</span>${i.sub ? `<span class="bar-sub">${esc(i.sub)}</span>` : ''}</div>`).join('') + '</div>';
+}
+const brandName = (n) => BRAND[n] || n;
+const modelName = (m) => `${brandName(m.brand)} ${m.name}`;
 function renderElectric() {
   const D = V.electric, bg = lang === 'bg', yr = V.first_reg.year;
   const [fleet, allCars] = D.fleet.cars, reg = D.ev[0] + D.ev[1];
-  const brand = (n) => BRAND[n] || n;
+  const brand = brandName;
   const pNew = (D.ev[0] / D.cars[0]) * 100, pUsed = (D.ev[1] / D.cars[1]) * 100;
   const snap = Object.values(V.snapshots || {}).filter((x) => x.electric).sort((a, b) => a.date.localeCompare(b.date)).pop();
-  segmented($('#evTabs'), [['brands', t('v_brands')], ['models', bg ? 'Модели' : 'Models'], ['regions', t('nav_regions')], ['kinds', bg ? 'Видове МПС' : 'Vehicle types']], state.ev, (id) => { state.ev = id; renderElectric(); });
+  segmented($('#evTabs'), [['brands', t('v_brands')], ['models', t('v_models')], ['regions', t('nav_regions')], ['kinds', bg ? 'Видове МПС' : 'Vehicle types']], state.ev, (id) => { state.ev = id; renderElectric(); });
   $('#evSub').textContent = bg ? `Само изцяло на батерии, без хибриди. ${t('mvr')}, ${fmtDate(V.date)}` : `Battery-electric only, no hybrids. ${t('mvr')}, ${fmtDate(V.date)}.`;
 
-  const stacked = (items) => {
-    const max = Math.max(...items.map((i) => i.n[0] + i.n[1]));
-    return `<div class="legend-inline"><span><i class="swatch"></i>${bg ? 'Нови' : 'New'}</span><span><i class="swatch light"></i>${bg ? 'Употребявани' : 'Used'}</span></div><div class="bars">`
-      + items.map((i) => `<div class="bar-row" title="${bg ? 'Нови' : 'New'}: ${fInt(i.n[0])} · ${bg ? 'употребявани' : 'used'}: ${fInt(i.n[1])}"><span class="lbl">${esc(i.label)}</span>
-        <span class="track"><span class="fill light" style="width:${((i.n[0] + i.n[1]) / max) * 100}%"></span><span class="fill" style="width:${(i.n[0] / max) * 100}%"></span></span>
-        <span class="val">${fInt(i.n[0] + i.n[1])}</span></div>`).join('') + '</div>';
-  };
   let chart, title, note;
   if (state.ev === 'brands' || state.ev === 'models') {
     const models = state.ev === 'models';
-    chart = stacked(D[state.ev].map((x) => ({ label: models ? EV_MODEL[x.name] || x.name : brand(x.name), n: x.n })));
+    chart = stackedBars(D[state.ev].map((x) => (models ? { label: modelName(x), n: x.n }
+      : { label: brand(x.name), n: x.n, sub: x.models.map((m) => `${m.name} (${fInt(m.n[0] + m.n[1])})`.replace(/ /g, '\u00a0')).join(', ') })));
     title = models ? (bg ? `Топ 10 модела, регистрирани за първи път през ${yr} г.` : `Top 10 models first registered in ${yr}`)
-      : (bg ? `Топ 10 марки, регистрирани за първи път през ${yr} г.` : `Top 10 brands first registered in ${yr}`);
-    note = bg ? 'Министерството не публикува марките на всички електрически коли в движение, а само на регистрираните през годината.'
-      : 'The ministry does not publish brands for the whole electric fleet, only for cars registered during the year.';
+      : (bg ? `Топ 10 марки и водещите им модели, първи регистрации през ${yr} г.` : `Top 10 brands and their leading models, first registrations in ${yr}`);
+    note = bg ? 'Марките и моделите са за колите, регистрирани през годината. За всички електрически коли в движение МВР не ги публикува. Версиите на един модел са обединени.'
+      : 'Brands and models cover cars registered during the year; the ministry does not publish them for the whole electric fleet. Versions of a model are merged.';
   } else if (state.ev === 'regions') {
     const items = REG.map((r) => { const d = D.regions[r.key], n = d.ev[0] + d.ev[1]; return { key: r.key, label: nameOf(r), value: (n / (d.cars[0] + d.cars[1])) * 100, extra: fInt(n) }; }).sort((a, b) => b.value - a.value);
     chart = barList(items, { fmt: (v) => fPct(v), active: state.selected });
@@ -810,6 +819,7 @@ function renderElectric() {
     `${fPct(usedShare, 0)} от електрическите коли, регистрирани през годината, са употребявани.`,
     topNew === topAll ? `${brand(topAll.name)} води и общо (${fInt(topAll.n[0] + topAll.n[1])} регистрации), и сред новите коли (${fInt(topNew.n[0])}).`
       : `С най-много регистрации е ${brand(topAll.name)} (${fInt(topAll.n[0] + topAll.n[1])}), а сред новите води ${brand(topNew.name)} (${fInt(topNew.n[0])}).`,
+    `Най-регистрираният електрически модел е ${modelName(D.models[0])} (${fInt(D.models[0].n[0] + D.models[0].n[1])}), следван от ${modelName(D.models[1])} (${fInt(D.models[1].n[0] + D.models[1].n[1])}) и ${modelName(D.models[2])} (${fInt(D.models[2].n[0] + D.models[2].n[1])}).`,
     `${fPct(sofiaShare, 0)} от електрическите регистрации са в София-град.`,
     `В движение има ${fDec((fleet / NAT.pop) * 1000, 1)} електрически коли на 1000 жители.`,
     snap ? `От ${fmtDate(snap.date)} електрическите са се увеличили с <b>${fInt(fleet - snap.electric)}</b>, а всички леки коли — с ${fInt(allCars - snap.categories.M1)}.` : null,
@@ -820,6 +830,7 @@ function renderElectric() {
     `${fPct(usedShare, 0)} of electric cars registered during the year are used.`,
     topNew === topAll ? `${brand(topAll.name)} leads both overall (${fInt(topAll.n[0] + topAll.n[1])} registrations) and among new cars (${fInt(topNew.n[0])}).`
       : `${brand(topAll.name)} has the most registrations (${fInt(topAll.n[0] + topAll.n[1])}); among new cars ${brand(topNew.name)} leads (${fInt(topNew.n[0])}).`,
+    `The most registered electric model is the ${modelName(D.models[0])} (${fInt(D.models[0].n[0] + D.models[0].n[1])}), followed by the ${modelName(D.models[1])} (${fInt(D.models[1].n[0] + D.models[1].n[1])}) and the ${modelName(D.models[2])} (${fInt(D.models[2].n[0] + D.models[2].n[1])}).`,
     `${fPct(sofiaShare, 0)} of electric registrations are in Sofia City.`,
     `There are ${fDec((fleet / NAT.pop) * 1000, 1)} electric cars per 1,000 residents.`,
     snap ? `Since ${fmtDate(snap.date)} the electric fleet grew by <b>${fInt(fleet - snap.electric)}</b>, and the whole car fleet by ${fInt(allCars - snap.categories.M1)}.` : null,

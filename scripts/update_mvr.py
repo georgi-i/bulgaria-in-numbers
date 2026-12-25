@@ -21,6 +21,8 @@ import zipfile
 from collections import Counter, defaultdict
 from pathlib import Path
 
+from car_models import family
+
 OUT = Path(__file__).resolve().parent.parent / "data" / "vehicles.js"
 REGION = {"СОФИЯ-ГРАД": "СОФИЯ", "СОФИЯ-ОКРЪГ": "СОФИЙСКА"}
 REGIONS = {
@@ -128,14 +130,24 @@ def electric(get):
             if not n or not sum(by_kind.values()):
                 continue
             x = n * by_kind[CAR] / sum(by_kind.values())
-            for acc in (ev, brands[row["МАРКА"]], models[row["МОДЕЛ"]], reg[r]["ev"]):
+            key = row["МАРКА"], family(row["МАРКА"], row["МОДЕЛ"])
+            for acc in (ev, brands[row["МАРКА"]], models[key], reg[r]["ev"]):
                 acc[j] += x
     ints = lambda v: [round(x) for x in v]
     top = lambda d: [{"name": k, "n": ints(v)} for k, v in sorted(d.items(), key=lambda kv: -sum(kv[1]))[:10]]
+    top_brands = top(brands)
+    for b in top_brands:  # the three leading models of each brand
+        b["models"] = top({m: v for (brand, m), v in models.items() if brand == b["name"]})[:3]
+    # the same registrations for cars of every fuel
+    all_cars = defaultdict(lambda: [0, 0])
+    for (brand, model), k in kinds.items():
+        for j in (0, 1):
+            all_cars[brand, family(brand, model)][j] += k[j][CAR]
+    ranked = lambda d: [{"brand": m["name"][0], "name": m["name"][1], "n": m["n"]} for m in top(d)]
     plug_in = sum(int(row["БРОЙ"]) for row in get("22") if row["КЛАС ХИБРИД"] == "OVC-HEV")
     return {
         "fleet": {g: [fleet[g], total[g]] for g in ("cars", "vans", "buses", "light")},
-        "cars": cars, "ev": ints(ev), "brands": top(brands), "models": top(models), "plug_in": plug_in,
+        "cars": cars, "ev": ints(ev), "brands": top_brands, "models": ranked(models), "car_models": ranked(all_cars), "plug_in": plug_in,
         "regions": {k: {"ev": ints(v["ev"]), "cars": v["cars"]} for k, v in reg.items()},
     }
 
