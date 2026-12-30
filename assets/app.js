@@ -788,63 +788,67 @@ function renderElectric() {
   const brand = brandName;
   const pNew = (D.ev[0] / D.cars[0]) * 100, pUsed = (D.ev[1] / D.cars[1]) * 100;
   const snap = Object.values(V.snapshots || {}).filter((x) => x.electric).sort((a, b) => a.date.localeCompare(b.date)).pop();
-  segmented($('#evTabs'), [['brands', t('v_brands')], ['models', t('v_models')], ['regions', t('nav_regions')], ['kinds', bg ? 'Видове МПС' : 'Vehicle types']], state.ev, (id) => { state.ev = id; renderElectric(); });
-  $('#evSub').textContent = bg ? `Само изцяло на батерии, без хибриди. ${t('mvr')}, ${fmtDate(V.date)}` : `Battery-electric only, no hybrids. ${t('mvr')}, ${fmtDate(V.date)}.`;
+  $('#evSub').textContent = bg ? `Само изцяло на батерии, без хибриди. Източник: ${t('mvr')}.` : `Battery-electric only, no hybrids. Source: ${t('mvr')}.`;
 
   let chart, title, note;
   if (state.ev === 'brands' || state.ev === 'models') {
     const models = state.ev === 'models';
     chart = stackedBars(D[state.ev].map((x) => (models ? { label: modelName(x), n: x.n }
       : { label: brand(x.name), n: x.n, sub: x.models.map((m) => `${m.name} (${fInt(m.n[0] + m.n[1])})`.replace(/ /g, '\u00a0')).join(', ') })));
-    title = models ? (bg ? `Топ 10 модела, регистрирани за първи път през ${yr} г.` : `Top 10 models first registered in ${yr}`)
-      : (bg ? `Топ 10 марки и водещите им модели, първи регистрации през ${yr} г.` : `Top 10 brands and their leading models, first registrations in ${yr}`);
-    note = bg ? `Електрически коли, регистрирани за първи път през ${yr} г. Версиите на един модел са обединени.`
-      : `Electric cars first registered in ${yr}. Versions of a model are merged.`;
-  } else if (state.ev === 'regions') {
+    title = models ? (bg ? 'Топ 10 модела' : 'Top 10 models')
+      : (bg ? 'Топ 10 марки и водещите им модели' : 'Top 10 brands and their leading models');
+    note = bg ? 'Версиите на един модел са обединени.'
+      : 'Versions of a model are merged.';
+  } else {
     const items = REG.map((r) => { const d = D.regions[r.key], n = d.ev[0] + d.ev[1]; return { key: r.key, label: nameOf(r), value: (n / (d.cars[0] + d.cars[1])) * 100, extra: fInt(n) }; }).sort((a, b) => b.value - a.value);
     chart = barList(items, { fmt: (v) => fPct(v), active: state.selected });
-    title = bg ? `Дял на електрическите сред първите регистрации на коли, ${yr} г.` : `Electric share of first car registrations, ${yr}`;
+    title = bg ? 'Дял на електрическите сред регистрираните коли' : 'Electric share of registered cars';
     note = bg ? 'Нови и употребявани заедно. Вдясно е броят електрически коли.' : 'New and used together. The right column is the number of electric cars.';
-  } else {
-    const kinds = { cars: bg ? 'Леки автомобили' : 'Cars', vans: bg ? 'Бусове и камиони' : 'Vans and trucks', buses: bg ? 'Автобуси' : 'Buses', light: bg ? 'Мотори и мопеди' : 'Motorcycles, mopeds' };
-    chart = barList(Object.keys(kinds).map((k) => ({ label: kinds[k], value: (D.fleet[k][0] / D.fleet[k][1]) * 100, extra: fInt(D.fleet[k][0]) })), { fmt: (v) => fPct(v) });
-    title = bg ? 'Дял на електрическите сред всички регистрирани' : 'Electric share of all registered vehicles';
-    note = bg ? 'Вдясно е броят електрически превозни средства.' : 'The right column is the number of electric vehicles.';
   }
+  const kinds = { cars: bg ? 'Леки автомобили' : 'Cars', vans: bg ? 'Бусове и камиони' : 'Vans and trucks', buses: bg ? 'Автобуси' : 'Buses', light: bg ? 'Мотори и мопеди' : 'Motorcycles, mopeds' };
+  const kindBars = barList(Object.keys(kinds).map((k) => ({ label: kinds[k], value: (D.fleet[k][0] / D.fleet[k][1]) * 100, extra: fInt(D.fleet[k][0]) })), { fmt: (v) => fPct(v) });
 
   const sofia = D.regions['СОФИЯ'], sofiaShare = ((sofia.ev[0] + sofia.ev[1]) / reg) * 100;
   const topNew = [...D.brands].sort((a, b) => b.n[0] - a.n[0])[0], topAll = D.brands[0], usedShare = (D.ev[1] / reg) * 100;
   const f = bg ? [
     `Електрическа е всяка <b>${fInt(100 / pNew)}-ма</b> нова кола през ${yr} г.: около <b>${fInt(D.ev[0])}</b> от ${fInt(D.cars[0])}. При внесените употребявани делът е ${fPct(pUsed)}.`,
     `${fPct(usedShare, 0)} от електрическите коли, регистрирани през годината, са употребявани.`,
-    topNew === topAll ? `${brand(topAll.name)} води и общо (${fInt(topAll.n[0] + topAll.n[1])} регистрации), и сред новите коли (${fInt(topNew.n[0])}).`
+    topNew === topAll ? `${brand(topAll.name)} води и сред всички регистрирани през годината (${fInt(topAll.n[0] + topAll.n[1])}), и сред новите коли (${fInt(topNew.n[0])}).`
       : `С най-много регистрации е ${brand(topAll.name)} (${fInt(topAll.n[0] + topAll.n[1])}), а сред новите води ${brand(topNew.name)} (${fInt(topNew.n[0])}).`,
     `Най-регистрираният електрически модел е ${modelName(D.models[0])} (${fInt(D.models[0].n[0] + D.models[0].n[1])}), следван от ${modelName(D.models[1])} (${fInt(D.models[1].n[0] + D.models[1].n[1])}) и ${modelName(D.models[2])} (${fInt(D.models[2].n[0] + D.models[2].n[1])}).`,
     `${fPct(sofiaShare, 0)} от електрическите регистрации са в София-град.`,
-    `Регистрирани са ${fDec((fleet / NAT.pop) * 1000, 1)} електрически коли на 1000 жители.`,
-    snap ? `От ${fmtDate(snap.date)} електрическите са се увеличили с <b>${fInt(fleet - snap.electric)}</b>, а всички леки коли — с ${fInt(allCars - snap.categories.M1)}.` : null,
     `През ${yr} г. са регистрирани и ${fInt(D.plug_in)} plug-in хибрида, които не влизат в тези числа.`,
     `<span class="fine">Броят на регистрациите е оценка с точност около 2 %: файловете на МВР дават горивото и вида на превозното средство поотделно, а тук са свързани по модел. Общият брой регистрирани коли е точен.</span>`,
   ] : [
     `One in <b>${fInt(100 / pNew)}</b> new cars in ${yr} is electric: about <b>${fInt(D.ev[0])}</b> of ${fInt(D.cars[0])}. Among used imports the share is ${fPct(pUsed)}.`,
     `${fPct(usedShare, 0)} of electric cars registered during the year are used.`,
-    topNew === topAll ? `${brand(topAll.name)} leads both overall (${fInt(topAll.n[0] + topAll.n[1])} registrations) and among new cars (${fInt(topNew.n[0])}).`
+    topNew === topAll ? `${brand(topAll.name)} leads both among all cars registered during the year (${fInt(topAll.n[0] + topAll.n[1])}) and among new cars (${fInt(topNew.n[0])}).`
       : `${brand(topAll.name)} has the most registrations (${fInt(topAll.n[0] + topAll.n[1])}); among new cars ${brand(topNew.name)} leads (${fInt(topNew.n[0])}).`,
     `The most registered electric model is the ${modelName(D.models[0])} (${fInt(D.models[0].n[0] + D.models[0].n[1])}), followed by the ${modelName(D.models[1])} (${fInt(D.models[1].n[0] + D.models[1].n[1])}) and the ${modelName(D.models[2])} (${fInt(D.models[2].n[0] + D.models[2].n[1])}).`,
     `${fPct(sofiaShare, 0)} of electric registrations are in Sofia City.`,
-    `There are ${fDec((fleet / NAT.pop) * 1000, 1)} electric cars per 1,000 residents.`,
-    snap ? `Since ${fmtDate(snap.date)} the electric fleet grew by <b>${fInt(fleet - snap.electric)}</b>, and the whole car fleet by ${fInt(allCars - snap.categories.M1)}.` : null,
     `Another ${fInt(D.plug_in)} plug-in hybrids were registered in ${yr}; they are not included here.`,
     `<span class="fine">Registration counts are estimates, accurate to about 2%: the ministry's files give fuel and vehicle type separately, and they are matched by model. The number of cars on record is exact.</span>`,
   ];
-  $('#evBody').innerHTML = `<div class="big-stat">
-      <div><b class="num">${fInt(fleet)}</b><span>${bg ? 'регистрирани електрически коли' : 'registered electric cars'}</span></div>
-      <div><b class="num">${fPct((fleet / allCars) * 100)}</b><span>${bg ? 'от всички леки коли' : 'of all passenger cars'}</span></div>
-      <div><b class="num">${fPct(pNew)}</b><span>${bg ? `от новите коли през ${yr} г.` : `of new cars in ${yr}`}</span></div>
-      <div><b class="num">${fPct(pUsed)}</b><span>${bg ? 'от внесените употребявани' : 'of used imports'}</span></div>
+  const stat = (v, l) => `<div><b class="num">${v}</b><span>${esc(l)}</span></div>`;
+  const head = (h, sub, extra = '') => `<div class="block-head"><div><h3>${esc(h)}</h3><p>${esc(sub)}</p></div>${extra}</div>`;
+  $('#evTotal').innerHTML = head(bg ? 'Общо до момента' : 'Total to date', bg ? `Всички регистрирани в страната към ${fmtDate(V.date)}` : `Everything registered in the country as of ${fmtDate(V.date)}`)
+    + `<div class="big-stat">
+      ${stat(fInt(fleet), bg ? 'електрически коли' : 'electric cars')}
+      ${stat(fPct((fleet / allCars) * 100), bg ? 'от всички леки коли' : 'of all passenger cars')}
+      ${stat(fDec((fleet / NAT.pop) * 1000, 1), bg ? 'на 1000 жители' : 'per 1,000 residents')}
+      ${snap ? stat(fSigned(fleet - snap.electric, 0), `${bg ? 'от' : 'since'} ${fmtDate(snap.date)}`) : ''}
+    </div>
+    <div class="group-title" style="margin:0 0 12px">${bg ? 'Дял на електрическите по вид превозно средство' : 'Electric share by vehicle type'}</div>${kindBars}
+    <p class="chart-note">${bg ? 'Вдясно е броят електрически превозни средства.' : 'The right column is the number of electric vehicles.'}</p>`;
+  $('#evYear').innerHTML = head(bg ? `Само през ${yr} г.` : `In ${yr} only`, bg ? `Регистрирани за първи път в България от началото на годината до ${fmtDate(V.date)}` : `First registered in Bulgaria between the start of the year and ${fmtDate(V.date)}`, '<div class="segmented" id="evTabs"></div>')
+    + `<div class="big-stat">
+      ${stat(fInt(reg), bg ? 'електрически коли' : 'electric cars')}
+      ${stat(fPct(pNew), bg ? 'от новите коли' : 'of new cars')}
+      ${stat(fPct(pUsed), bg ? 'от внесените употребявани' : 'of used imports')}
     </div>
     <div class="group-title" style="margin:0 0 12px">${esc(title)}</div>${chart}<p class="chart-note">${esc(note)}</p>
-    <ul class="facts">${f.filter(Boolean).map((x) => `<li>${x}</li>`).join('')}</ul>`;
+    <ul class="facts">${f.map((x) => `<li>${x}</li>`).join('')}</ul>`;
+  segmented($('#evTabs'), [['brands', t('v_brands')], ['models', t('v_models')], ['regions', t('nav_regions')]], state.ev, (id) => { state.ev = id; renderElectric(); });
 }
 
 /* ── housing ───────────────────────────────────────────── */
